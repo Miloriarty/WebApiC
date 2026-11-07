@@ -1,6 +1,5 @@
 namespace WebApi.Dtos;
 
-// PasswordHash намеренно не отдаётся наружу.
 public class UserDto
 {
     public int Id { get; set; }

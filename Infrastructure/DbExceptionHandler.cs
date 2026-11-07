@@ -18,7 +18,6 @@ public class DbExceptionHandler : IExceptionHandler
     {
         string detail;
         switch (exception)
-        
         {
             case DbUpdateConcurrencyException:
                 detail = "Данные были изменены другим запросом. Повторите операцию.";

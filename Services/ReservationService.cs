@@ -53,15 +53,12 @@ public class ReservationService : IReservationService
                 $"Недостаточно товара «{product.NameProduct}» на складе: " +
                 $"доступно {product.Stock}, запрошено {dto.Quantity}.");
 
-        // Меняем обе связанные сущности...
         product.Stock -= dto.Quantity;
 
         var reservation = _mapper.Map<Reservation>(dto);
         reservation.ReservedAt = DateTime.Now;
         await _repository.AddAsync(reservation);
-
-        // ...и сохраняем их ОДНИМ вызовом SaveChangesAsync: product и reservation
-        // отслеживаются одним (Scoped) DbContext, EF выполнит UPDATE и INSERT в одной транзакции.
+        
         await _repository.SaveChangesAsync();
 
         var saved = await _repository.GetByIdAsync(reservation.Id, ct)
