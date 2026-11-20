@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using Microsoft.EntityFrameworkCore;
 
@@ -225,6 +225,7 @@ public partial class AppDbContext : DbContext
                 .HasMaxLength(255)
                 .HasColumnName("password_hash");
             entity.Property(e => e.RoleId).HasColumnName("role_ID");
+            entity.Property(e => e.IsActive).HasColumnName("is_active");
             entity.Property(e => e.Username)
                 .HasMaxLength(100)
                 .HasColumnName("username");

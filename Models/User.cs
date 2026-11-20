@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 
 namespace WebApi.Models;
@@ -16,6 +16,8 @@ public partial class User
     public int RoleId { get; set; }
 
     public DateTime CreatedAt { get; set; }
+
+    public bool IsActive { get; set; } = true;
 
     public virtual ICollection<Cart> Carts { get; set; } = new List<Cart>();
 

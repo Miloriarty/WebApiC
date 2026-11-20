@@ -5,77 +5,52 @@ using WebApi.Repositories;
 
 namespace WebApi.Services;
 
-public class ReservationService : IReservationService
+public interface IReservationService : IReadService<ReservationDto>
 {
-    private const int MaxPageSize = 100;
+    Task<ReservationDto> ReserveAsync(CreateReservationDto dto, CancellationToken ct);
+    Task<ReservationDto?> CancelAsync(int id, CancellationToken ct);
+}
 
-    private readonly IReservationRepository _repository;
-    private readonly IMapper _mapper;
-
-    public ReservationService(IReservationRepository repository, IMapper mapper)
-    {
-        _repository = repository;
-        _mapper = mapper;
-    }
-
-    public async Task<(List<ReservationDto> Items, int TotalCount)> GetAllAsync(
-        int page, int pageSize, CancellationToken ct)
-    {
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
-
-        var items = await _repository.GetAllAsync(page, pageSize, ct);
-        var total = await _repository.CountAsync(ct);
-        return (_mapper.Map<List<ReservationDto>>(items), total);
-    }
-
-    public async Task<ReservationDto?> GetByIdAsync(int id, CancellationToken ct)
-    {
-        var reservation = await _repository.GetByIdAsync(id, ct);
-        return reservation is null ? null : _mapper.Map<ReservationDto>(reservation);
-    }
-
+public class ReservationService(IRepository<Reservation> repository, IMapper mapper)
+    : ReadService<Reservation, ReservationDto>(repository, mapper), IReservationService
+{
     public async Task<ReservationDto> ReserveAsync(CreateReservationDto dto, CancellationToken ct)
     {
         if (dto.Quantity <= 0)
-            throw new InvalidOperationException("Количество должно быть больше нуля.");
+            throw new InvalidOperationException("Quantity must be greater than zero.");
 
-        _ = await _repository.FindUserAsync(dto.UserId, ct)
-            ?? throw new InvalidOperationException(
-                $"Пользователь с Id {dto.UserId} не найден.");
+        await EnsureExistsAsync<User>(dto.UserId, $"User with Id {dto.UserId} was not found.", ct);
 
-        var product = await _repository.FindProductAsync(dto.ProductId, ct)
-            ?? throw new InvalidOperationException(
-                $"Товар с Id {dto.ProductId} не найден.");
+        var product = await Repo.FindAsync<Product>(dto.ProductId, ct)
+            ?? throw new InvalidOperationException($"Product with Id {dto.ProductId} was not found.");
 
         if (product.Stock < dto.Quantity)
             throw new InvalidOperationException(
-                $"Недостаточно товара «{product.NameProduct}» на складе: " +
-                $"доступно {product.Stock}, запрошено {dto.Quantity}.");
+                $"Not enough \"{product.NameProduct}\" in stock: " +
+                $"{product.Stock} available, {dto.Quantity} requested.");
 
         product.Stock -= dto.Quantity;
 
-        var reservation = _mapper.Map<Reservation>(dto);
+        var reservation = Mapper.Map<Reservation>(dto);
         reservation.ReservedAt = DateTime.Now;
-        await _repository.AddAsync(reservation);
-        
-        await _repository.SaveChangesAsync();
+        Repo.Add(reservation);
 
-        var saved = await _repository.GetByIdAsync(reservation.Id, ct)
-            ?? throw new InvalidOperationException("Не удалось загрузить только что созданную резервацию.");
-        return _mapper.Map<ReservationDto>(saved);
+        await Repo.SaveChangesAsync();
+
+        return await GetByIdAsync(reservation.Id, ct)
+            ?? throw new InvalidOperationException("Failed to load the newly created reservation.");
     }
 
     public async Task<ReservationDto?> CancelAsync(int id, CancellationToken ct)
     {
-        var reservation = await _repository.GetActiveByIdAsync(id, ct);
-        if (reservation is null) return null;
+        var reservation = await Repo.GetByIdAsync(id, ct);
+        if (reservation is not { ReleasedAt: null }) return null;
 
         reservation.Product.Stock += reservation.Quantity;
         reservation.ReleasedAt = DateTime.Now;
 
-        await _repository.SaveChangesAsync();
+        await Repo.SaveChangesAsync();
 
-        return _mapper.Map<ReservationDto>(reservation);
+        return Mapper.Map<ReservationDto>(reservation);
     }
 }

@@ -4,41 +4,28 @@ using Microsoft.EntityFrameworkCore;
 
 namespace WebApi.Infrastructure;
 
-
-public class DbExceptionHandler : IExceptionHandler
+public class DbExceptionHandler(IProblemDetailsService problemDetails) : IExceptionHandler
 {
-    private readonly IProblemDetailsService _problemDetails;
-
-    public DbExceptionHandler(IProblemDetailsService problemDetails)
-    {
-        _problemDetails = problemDetails;
-    }
-
     public async ValueTask<bool> TryHandleAsync(HttpContext context, Exception exception, CancellationToken ct)
     {
-        string detail;
-        switch (exception)
+        var detail = exception switch
         {
-            case DbUpdateConcurrencyException:
-                detail = "Данные были изменены другим запросом. Повторите операцию.";
-                break;
-            case DbUpdateException:
-                detail = "Операция нарушает ограничения базы данных: значение должно быть уникальным " +
-                         "или на запись ссылаются другие данные.";
-                break;
-            default:
-                return false;
-        }
+            DbUpdateConcurrencyException => "The data was changed by another request. Please try again.",
+            DbUpdateException => "The operation violates a database constraint: the value must be unique " +
+                                 "or the record is referenced by other data.",
+            _ => null
+        };
+        if (detail is null) return false;
 
         context.Response.StatusCode = StatusCodes.Status409Conflict;
-        return await _problemDetails.TryWriteAsync(new ProblemDetailsContext
+        return await problemDetails.TryWriteAsync(new ProblemDetailsContext
         {
             HttpContext = context,
             Exception = exception,
             ProblemDetails = new ProblemDetails
             {
                 Status = StatusCodes.Status409Conflict,
-                Title = "Конфликт данных",
+                Title = "Data conflict",
                 Detail = detail
             }
         });

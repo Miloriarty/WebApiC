@@ -1,16 +1,19 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Auth;
 using WebApi.Dtos;
 using WebApi.Services;
 
 namespace WebApi.Controllers;
 
 [ApiController]
+[Authorize(Policy = Policies.AdminOnly)]
 [Route("api/[controller]")]
 public class RoleController : ControllerBase
 {
-    private readonly IRoleService _roleService;
+    private readonly ICrudService<RoleDto, CreateRoleDto, UpdateRoleDto, PatchRoleDto> _roleService;
 
-    public RoleController(IRoleService roleService)
+    public RoleController(ICrudService<RoleDto, CreateRoleDto, UpdateRoleDto, PatchRoleDto> roleService)
     {
         _roleService = roleService;
     }

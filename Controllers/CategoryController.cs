@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Auth;
 using WebApi.Dtos;
 using WebApi.Services;
 
@@ -8,9 +10,9 @@ namespace WebApi.Controllers;
 [Route("api/[controller]")]
 public class CategoryController : ControllerBase
 {
-    private readonly ICategoryService _categoryService;
+    private readonly ICrudService<CategoryDto, CreateCategoryDto, UpdateCategoryDto, PatchCategoryDto> _categoryService;
 
-    public CategoryController(ICategoryService categoryService)
+    public CategoryController(ICrudService<CategoryDto, CreateCategoryDto, UpdateCategoryDto, PatchCategoryDto> categoryService)
     {
         _categoryService = categoryService;
     }
@@ -33,6 +35,7 @@ public class CategoryController : ControllerBase
         return Ok(category);
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPost]
     public async Task<IActionResult> Create(CreateCategoryDto dto, CancellationToken cancellationToken)
     {
@@ -47,6 +50,7 @@ public class CategoryController : ControllerBase
         }
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, UpdateCategoryDto dto, CancellationToken cancellationToken)
     {
@@ -62,6 +66,7 @@ public class CategoryController : ControllerBase
         }
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPatch("{id}")]
     public async Task<IActionResult> Patch(int id, PatchCategoryDto dto, CancellationToken cancellationToken)
     {
@@ -77,6 +82,7 @@ public class CategoryController : ControllerBase
         }
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {

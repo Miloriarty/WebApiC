@@ -1,22 +1,29 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Auth;
 using WebApi.Dtos;
 using WebApi.Services;
 
 namespace WebApi.Controllers;
 
 [ApiController]
+[Authorize]
 [Route("api/[controller]")]
 public class CartController : ControllerBase
 {
     private readonly ICartService _cartService;
+    private readonly IAuthorizationService _authorization;
 
-    public CartController(ICartService cartService)
+    public CartController(
+        ICartService cartService,
+        IAuthorizationService authorization)
     {
         _cartService = cartService;
+        _authorization = authorization;
     }
 
-
     [HttpGet]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> GetAll(
         int page = 1, int pageSize = 10, CancellationToken cancellationToken = default)
     {
@@ -26,19 +33,27 @@ public class CartController : ControllerBase
         return Ok(items);
     }
 
+    [HttpGet("my")]
+    public async Task<IActionResult> GetMy(CancellationToken cancellationToken)
+    {
+        if (User.GetUserId() is not { } userId) return Unauthorized();
+        return Ok(await _cartService.GetOrCreateForUserAsync(userId, cancellationToken));
+    }
 
     [HttpGet("{id}")]
     public async Task<IActionResult> GetById(int id, CancellationToken cancellationToken)
     {
         var cart = await _cartService.GetByIdAsync(id, cancellationToken);
         if (cart is null) return NotFound();
+        if (!await _authorization.IsOwnerOrAdminAsync(User, cart)) return Forbid();
         return Ok(cart);
     }
-
 
     [HttpPost]
     public async Task<IActionResult> Create(CreateCartDto dto, CancellationToken cancellationToken)
     {
+        if (!await _authorization.IsOwnerOrAdminAsync(User, new OwnedBy(dto.IdUser))) return Forbid();
+
         try
         {
             var cart = await _cartService.CreateAsync(dto, cancellationToken);
@@ -51,6 +66,7 @@ public class CartController : ControllerBase
     }
 
     [HttpPut("{id}")]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> Update(int id, UpdateCartDto dto, CancellationToken cancellationToken)
     {
         try
@@ -66,6 +82,7 @@ public class CartController : ControllerBase
     }
 
     [HttpPatch("{id}")]
+    [Authorize(Policy = Policies.AdminOnly)]
     public async Task<IActionResult> Patch(int id, PatchCartDto dto, CancellationToken cancellationToken)
     {
         try
@@ -83,6 +100,10 @@ public class CartController : ControllerBase
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
+        var cart = await _cartService.GetByIdAsync(id, cancellationToken);
+        if (cart is null) return NotFound();
+        if (!await _authorization.IsOwnerOrAdminAsync(User, cart)) return Forbid();
+
         var deleted = await _cartService.DeleteAsync(id, cancellationToken);
         if (!deleted) return NotFound();
         return NoContent();

@@ -1,4 +1,6 @@
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
+using WebApi.Auth;
 using WebApi.Dtos;
 using WebApi.Services;
 
@@ -17,9 +19,10 @@ public class ProductController : ControllerBase
 
     [HttpGet]
     public async Task<IActionResult> GetAll(
-        int page = 1, int pageSize = 10, CancellationToken cancellationToken = default)
+        int page = 1, int pageSize = 10, int? categoryId = null, string? search = null,
+        CancellationToken cancellationToken = default)
     {
-        var (items, total) = await _productService.GetAllAsync(page, pageSize, cancellationToken);
+        var (items, total) = await _productService.SearchAsync(categoryId, search, page, pageSize, cancellationToken);
 
         Response.Headers["X-Total-Count"] = total.ToString();
         return Ok(items);
@@ -33,6 +36,7 @@ public class ProductController : ControllerBase
         return Ok(product);
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPost]
     public async Task<IActionResult> Create(CreateProductDto dto, CancellationToken cancellationToken)
     {
@@ -47,6 +51,7 @@ public class ProductController : ControllerBase
         }
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPut("{id}")]
     public async Task<IActionResult> Update(int id, UpdateProductDto dto, CancellationToken cancellationToken)
     {
@@ -62,6 +67,7 @@ public class ProductController : ControllerBase
         }
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpPatch("{id}")]
     public async Task<IActionResult> Patch(int id, PatchProductDto dto, CancellationToken cancellationToken)
     {
@@ -77,6 +83,7 @@ public class ProductController : ControllerBase
         }
     }
 
+    [Authorize(Policy = Policies.AdminOnly)]
     [HttpDelete("{id}")]
     public async Task<IActionResult> Delete(int id, CancellationToken cancellationToken)
     {
