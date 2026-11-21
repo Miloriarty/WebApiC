@@ -41,7 +41,7 @@ var jwtSection = builder.Configuration.GetSection("Jwt");
 var jwt = jwtSection.Get<JwtOptions>();
 if (jwt is null || string.IsNullOrWhiteSpace(jwt.Key) || Encoding.UTF8.GetByteCount(jwt.Key) < 32)
     throw new InvalidOperationException(
-        "В конфигурации не задана секция Jwt или ключ Jwt:Key короче 32 байт (см. appsettings.Example.json).");
+        "В конфигурации не задана секция Jwt или ключ Jwt:Key короче 32 байт");
 
 builder.Services.Configure<JwtOptions>(jwtSection);
 builder.Services.AddScoped<IPasswordHasher<User>, PasswordHasher<User>>();
