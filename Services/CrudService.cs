@@ -18,12 +18,18 @@ public interface ICrudService<TDto, TCreate, TUpdate, TPatch> : IReadService<TDt
     Task<bool> DeleteAsync(int id, CancellationToken ct);
 }
 
+public static class Paging
+{
+    public const int MaxPageSize = 100;
+
+    public static (int Page, int PageSize) Normalize(int page, int pageSize) =>
+        (Math.Max(page, 1), Math.Clamp(pageSize, 1, MaxPageSize));
+}
+
 public class ReadService<TEntity, TDto>(IRepository<TEntity> repository, IMapper mapper) : IReadService<TDto>
     where TEntity : class, IHasId
     where TDto : class
 {
-    private const int MaxPageSize = 100;
-
     protected readonly IRepository<TEntity> Repo = repository;
     protected readonly IMapper Mapper = mapper;
 
@@ -33,8 +39,7 @@ public class ReadService<TEntity, TDto>(IRepository<TEntity> repository, IMapper
     protected async Task<(List<TDto> Items, int TotalCount)> GetPageAsync(
         Expression<Func<TEntity, bool>>? filter, int page, int pageSize, CancellationToken ct)
     {
-        page = Math.Max(page, 1);
-        pageSize = Math.Clamp(pageSize, 1, MaxPageSize);
+        (page, pageSize) = Paging.Normalize(page, pageSize);
 
         var items = await Repo.GetPageAsync(page, pageSize, ct, filter);
         var total = await Repo.CountAsync(ct, filter);

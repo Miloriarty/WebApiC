@@ -43,3 +43,33 @@ public record PatchProductDto(
     int? Stock,
     int? CategoryId,
     string? ImagePath);
+
+
+public record ProductV2Dto(
+    ProductInfoV2Dto Product,
+    PricingV2Dto Pricing,
+    AvailabilityV2Dto Availability,
+    MediaV2Dto Media,
+    ProductMetaV2Dto Meta
+);
+
+public record ProductInfoV2Dto(
+        int Id,
+        string Name,
+        string? Description,
+        CategoryRefV2Dto Category
+);
+
+public record CategoryRefV2Dto(int Id, string Name);
+
+public record PricingV2Dto(decimal Value, string Currency, string Formatted);
+
+public record AvailabilityV2Dto(bool InStock, int Quantity, string Status);
+
+public record MediaV2Dto(string? ImageUrl, bool HasImage);
+
+public record ProductMetaV2Dto(DateTime CreatedAt);
+
+public record ProductPageV2Dto(IReadOnlyList<ProductV2Dto> Items, PaginationV2Dto Pagination);
+
+public record PaginationV2Dto(int Page, int PageSize, int TotalCount, int TotalPages, bool HasNext, bool HasPrevious);

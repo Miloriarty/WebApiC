@@ -1,5 +1,6 @@
 using System.Text;
 using System.Threading.RateLimiting;
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Identity;
@@ -15,10 +16,31 @@ using WebApi.Models;
 using WebApi.Repositories;
 
 const string FrontendCors = "Frontend";
+const string SwaggerDocName = "api";
 
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
+
+// Версионирование API: версия читается только из query string (?api-version=1.0).
+// Версия по умолчанию 1.0, но без api-version запрос НЕ получает её автоматически —
+// для версионируемых контроллеров он завершится 400 ApiVersionUnspecified.
+// ReportApiVersions добавляет заголовки api-supported-versions / api-deprecated-versions.
+builder.Services
+    .AddApiVersioning(options =>
+    {
+        options.DefaultApiVersion = new ApiVersion(1, 0);
+        options.AssumeDefaultVersionWhenUnspecified = false;
+        options.ReportApiVersions = true;
+        options.ApiVersionReader = new QueryStringApiVersionReader(ApiVersions.QueryParameter);
+    })
+    .AddMvc()
+    // ApiExplorer описывает каждую версию отдельной группой (v1, v2) и добавляет
+    // к операциям параметр api-version — это данные, по которым строится Swagger
+    .AddApiExplorer(options =>
+    {
+        options.GroupNameFormat = "'v'VVV";
+    });
 
 builder.Services.AddDbContext<AppDbContext>(options =>
     options.UseSqlServer(builder.Configuration.GetConnectionString("DefaultConnection")));
@@ -117,6 +139,21 @@ builder.Services.AddRateLimiter(options =>
 builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen(options =>
 {
+    // Один документ на все версии; нужная версия выбирается в каждой операции
+    // выпадающим списком api-version (ApiVersionDropdownOperationFilter)
+    options.SwaggerDoc(SwaggerDocName, new OpenApiInfo
+    {
+        Title = "WebApi",
+        Version = $"{ApiVersions.V1}, {ApiVersions.V2}",
+        Description = "Версия API передаётся параметром ?api-version=. ProductController: 1.0 и 2.0, " +
+                      "остальные контроллеры от версии не зависят."
+    });
+    // ApiExplorer раскладывает операции по группам v1/v2, а документ у нас один — включаем все
+    options.DocInclusionPredicate((_, _) => true);
+    // Одинаковые маршрут+метод из разных версий объединяются; прочие конфликты остаются ошибкой
+    options.ResolveConflictingActions(ApiVersionConflictResolver.Resolve);
+    options.OperationFilter<ApiVersionDropdownOperationFilter>();
+
     options.AddSecurityDefinition(AuthorizeOperationFilter.SchemeName, new OpenApiSecurityScheme
     {
         Type = SecuritySchemeType.Http,
@@ -138,7 +175,8 @@ app.UseStatusCodePages();
 if (app.Environment.IsDevelopment())
 {
     app.UseSwagger();
-    app.UseSwaggerUI();
+    app.UseSwaggerUI(options =>
+        options.SwaggerEndpoint($"/swagger/{SwaggerDocName}/swagger.json", "WebApi (1.0, 2.0)"));
 }
 
 app.UseHttpsRedirection();

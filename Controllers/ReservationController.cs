@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApi.Auth;
@@ -7,6 +8,7 @@ using WebApi.Services;
 namespace WebApi.Controllers;
 
 [ApiController]
+[ApiVersionNeutral]
 [Authorize]
 [Route("api/[controller]")]
 public class ReservationController : ControllerBase

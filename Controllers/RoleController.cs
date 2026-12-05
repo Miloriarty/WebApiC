@@ -1,3 +1,4 @@
+using Asp.Versioning;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using WebApi.Auth;
@@ -7,6 +8,7 @@ using WebApi.Services;
 namespace WebApi.Controllers;
 
 [ApiController]
+[ApiVersionNeutral]
 [Authorize(Policy = Policies.AdminOnly)]
 [Route("api/[controller]")]
 public class RoleController : ControllerBase
