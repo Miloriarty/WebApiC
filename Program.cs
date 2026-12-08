@@ -22,10 +22,6 @@ var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddControllers();
 
-// Версионирование API: версия читается только из query string (?api-version=1.0).
-// Версия по умолчанию 1.0, но без api-version запрос НЕ получает её автоматически —
-// для версионируемых контроллеров он завершится 400 ApiVersionUnspecified.
-// ReportApiVersions добавляет заголовки api-supported-versions / api-deprecated-versions.
 builder.Services
     .AddApiVersioning(options =>
     {
@@ -35,8 +31,6 @@ builder.Services
         options.ApiVersionReader = new QueryStringApiVersionReader(ApiVersions.QueryParameter);
     })
     .AddMvc()
-    // ApiExplorer описывает каждую версию отдельной группой (v1, v2) и добавляет
-    // к операциям параметр api-version — это данные, по которым строится Swagger
     .AddApiExplorer(options =>
     {
         options.GroupNameFormat = "'v'VVV";
